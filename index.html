@@ -28,14 +28,21 @@ nav button{border-radius:99px;padding:8px 18px}nav button[aria-pressed=true]{bac
 #bajar{background:#332c33;border-color:#332c33}
 footer{text-align:center;padding:24px;border-top:1px solid var(--line);font-size:.85rem}
 #stickers{display:flex;flex-wrap:wrap;gap:6px}#stickers button{font-size:1.6rem;min-width:52px;min-height:52px}#stickers img{width:40px;height:40px;object-fit:contain;border-radius:0;display:block}
-</style></head><body><div class="hoja"><header><b>PARA<span>-</span>TI</b><small>Un detalle hecho con cariño ♡</small></header>
+#minis{display:flex;gap:8px;overflow-x:auto;padding:4px}#minis button{flex:0 0 84px;padding:4px;font-size:.75rem}#minis button[aria-pressed=true]{outline:3px solid #b0657a}#minis canvas,#minis img{width:100%;display:block;border-radius:4px}
+@media(max-width:660px){main{flex-direction:column;flex-wrap:nowrap;gap:12px}form{flex:none}.vista{display:contents}main canvas#img{order:-1;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;width:auto;height:40vh;max-width:100%}}
+.regalo header,.regalo .portada,.regalo nav,.regalo form,.regalo #aviso{display:none}.regalo main canvas#img{position:static;height:auto;width:100%;pointer-events:none}
+#sobre{position:fixed;inset:0;z-index:20;background:#9bbdd6;display:flex;align-items:center;justify-content:center}
+#sobre button{font-size:7rem;border:0;background:none;animation:latir 1.4s infinite}#sobre span{display:block;font:600 1.3rem Fraunces,serif}@keyframes latir{50%{transform:scale(1.1)}}
+</style></head><body><div id="sobre" hidden><button type="button">💌<span>Tienes una tarjeta. Toca para abrir</span></button></div>
+<div class="hoja"><header><b>PARA<span>-</span>TI</b><small>Un detalle hecho con cariño ♡</small></header>
 <section class="portada"><p class="lema">Pequeños detalles, grandes emociones</p><h1>Una tarjeta para<br>alguien especial</h1><p>Elige un diseño, escribe tu dedicatoria y crea algo único.</p></section>
 <nav id="cats" aria-label="Categorías"></nav><main>
 <form id="f">
 <label>Para<input id="para" maxlength="30" value="Mamá"></label>
+<label>Frases sugeridas<select id="frases"></select></label>
 <label>Dedicatoria<textarea id="msg" rows="4" maxlength="220">Gracias por estar siempre. Te quiero mucho.</textarea></label>
 <label>De<input id="de" maxlength="30" value="Ana"></label>
-<label>Diseño<select id="tema"></select></label>
+<div><b>Diseño</b><div id="minis"></div></div><select id="tema" hidden></select>
 <label>Tipo de letra<select id="letra"><option>Fraunces</option><option>Dancing Script</option><option>Pacifico</option><option>Caveat</option><option>Bebas Neue</option><option>Karla</option></select></label>
 <label>Color de fondo<input type="color" id="fondo"></label>
 <label>Color de letra<input type="color" id="tinta"></label>
@@ -44,11 +51,13 @@ footer{text-align:center;padding:24px;border-top:1px solid var(--line);font-size
 <div><b>Stickers del tema</b><div id="stickers"></div></div>
 <input type="hidden" id="pegados" value="[]">
 <label>Tamaño del sticker<input type="range" id="tam" min="40" max="300" value="100"></label>
-<button type="button" id="deshacer">Quitar último sticker</button>
+<label>Girar sticker<input type="range" id="giro" min="-180" max="180" value="0"></label>
+<button type="button" id="deshacer">Borrar sticker seleccionado</button>
 <button type="button" id="link">Copiar enlace</button>
 </form>
 <div class="vista"><canvas id="img" width="1080" height="1350" aria-label="Vista previa de la tarjeta"></canvas>
 <button id="bajar" hidden>Descargar imagen</button>
+<button type="button" id="compartir">Compartir</button><button type="button" id="crear" hidden>Crear mi tarjeta</button>
 <p id="aviso" role="status">La foto o el GIF no viajan en el enlace: para enviarlos, descarga la tarjeta.</p></div>
 </main><footer>PARA-TI · Crea y comparte momentos especiales ♡</footer></div><script>
 const $=id=>document.getElementById(id),campos=['para','msg','de','tema','letra','fondo','tinta','pegados'];
@@ -69,7 +78,7 @@ temas.forEach((t,i)=>$('tema').add(new Option(t[0],i)));
 ['Todos','Amor','Cumpleaños','Amistad','Familia','Celebraciones','Especiales'].forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-pressed',!i);
 b.onclick=()=>{document.querySelectorAll('#cats button').forEach(o=>o.setAttribute('aria-pressed',o===b));const antes=$('tema').value;$('tema').length=0;
 temas.forEach((t,j)=>{if(!i||t[5]===n)$('tema').add(new Option(t[0],j))});if([...$('tema').options].some(o=>o.value===antes))$('tema').value=antes;else{colores();dibujar()}};$('cats').append(b)});
-const c=$('img');const x=c.getContext('2d');
+const c=$('img');let x=c.getContext('2d');
 function lineas(t,max){const out=[];for(const p of t.split('\n')){let l='';for(let w of p.split(' ')){const n=l?l+' '+w:w;if(x.measureText(n).width<=max){l=n;continue}if(l)out.push(l);l='';for(const ch of w){if(x.measureText(l+ch).width>max){out.push(l);l=''}l+=ch}}out.push(l)}return out}
 let cuadros=[],actual=0,reloj;
 const azar=i=>{const v=Math.sin(i*91.7)*43758.5;return v-Math.floor(v)};
@@ -108,21 +117,22 @@ const cache={};
 function imagen(src){if(!cache[src]){cache[src]=new Image();cache[src].onload=()=>dibujar();cache[src].src=src}return cache[src]}
 const lista=()=>{try{const v=JSON.parse($('pegados').value);return Array.isArray(v)?v.slice(0,25):[]}catch(e){return []}};
 const poner=v=>{$('pegados').value=JSON.stringify(v);dibujar()};
-function pintarStickers(){for(const [t,px,py,z=100] of lista()){const f=z/100;if(typeof t!=='string')continue;
-if(t.startsWith('stickers/')){const im=imagen(t);if(im.complete&&im.naturalWidth){const k=200*f/Math.max(im.width,im.height);x.drawImage(im,px-im.width*k/2,py-im.height*k/2,im.width*k,im.height*k)}}else signo(t.slice(0,4),px,py,130*f,'#000')}}
+function pintarStickers(){for(const [t,sx,sy,z=100,g=0] of lista()){const f=z/100,px=0,py=0;x.save();x.translate(sx,sy);x.rotate(g*Math.PI/180);if(typeof t!=='string')continue;
+if(typeof t==='string'&&t.startsWith('stickers/')){const im=imagen(t);if(im.complete&&im.naturalWidth){const k=200*f/Math.max(im.width,im.height);x.drawImage(im,px-im.width*k/2,py-im.height*k/2,im.width*k,im.height*k)}}else signo(t.slice(0,4),px,py,130*f,'#000');x.restore()}}
 function menuStickers(){const i=+$('tema').value,nombre=temas[i][0];$('stickers').textContent='';
 for(const t of [...(emojis[i]||['💖','⭐','🎉','🌸']),...(misStickers[nombre]||[])]){const b=document.createElement('button');b.type='button';
 if(t.startsWith('stickers/')){const im=new Image();im.src=t;im.alt='Sticker';b.append(im)}else b.textContent=t;
-b.onclick=()=>{const v=lista();if(v.length<25){elegido=v.length;$('tam').value=100;poner([...v,[t,220+(v.length%5)*160,420,100]])}};$('stickers').append(b)}}
+b.onclick=()=>{const v=lista();if(v.length<25){elegido=v.length;$('tam').value=100;$('giro').value=0;poner([...v,[t,220+(v.length%5)*160,420,100]])}};$('stickers').append(b)}}
 let arrastre=null,elegido=null;
 $('tam').oninput=()=>{const v=lista(),i=v[elegido]?elegido:v.length-1;if(v[i]){v[i][3]=+$('tam').value;poner(v)}};
 const punto=e=>{const r=c.getBoundingClientRect();return [Math.round((e.clientX-r.left)*1080/r.width),Math.round((e.clientY-r.top)*1350/r.height)]};
 const tocado=([px,py])=>lista().findLastIndex(s=>Math.abs(s[1]-px)<Math.max(50,(s[3]||100)*.9)&&Math.abs(s[2]-py)<Math.max(50,(s[3]||100)*.9));
-c.addEventListener('pointerdown',e=>{const i=tocado(punto(e));if(i<0)return;arrastre=elegido=i;$('tam').value=lista()[i][3]||100;c.setPointerCapture(e.pointerId)});
+c.addEventListener('pointerdown',e=>{const i=tocado(punto(e));if(i<0)return;arrastre=elegido=i;$('tam').value=lista()[i][3]||100;$('giro').value=lista()[i][4]||0;c.setPointerCapture(e.pointerId)});
 c.addEventListener('pointermove',e=>{if(arrastre===null)return;const v=lista();[v[arrastre][1],v[arrastre][2]]=punto(e);poner(v)});
 for(const n of ['pointerup','pointercancel'])c.addEventListener(n,()=>arrastre=null);
 c.addEventListener('touchstart',e=>{if(tocado(punto(e.touches[0]))>=0)e.preventDefault()},{passive:false});
-$('deshacer').onclick=()=>poner(lista().slice(0,-1));
+$('giro').oninput=()=>{const v=lista(),i=v[elegido]?elegido:v.length-1;if(v[i]){v[i][4]=+$('giro').value;poner(v)}};
+$('deshacer').onclick=()=>{const v=lista();v.splice(v[elegido]?elegido:v.length-1,1);elegido=null;poner(v)};
 function dibujar(){const [,,,ac,adorno]=temas[$('tema').value]||temas[0],fg=$('tinta').value,letra=`"${$('letra').value}",serif`,m=cuadros[actual];
 x.fillStyle=$('fondo').value;x.fillRect(0,0,1080,1350);const propio=misFondos[temas[$('tema').value][0]],im=propio&&imagen(propio);if(im&&im.complete&&im.naturalWidth)x.drawImage(im,0,0,1080,1350);else decorar(+$('tema').value,ac,adorno);x.textAlign='center';
 x.fillStyle=fg;x.font='76px '+letra;x.fillText($('para').value?'Para '+$('para').value:'',540,300,900);
@@ -131,7 +141,7 @@ const alto=m?250:680,centro=m?990:740;let t=62,l;do{x.font=t+'px '+letra;l=linea
 l.forEach((r,i)=>x.fillText(r,540,centro-(l.length-1)*t*.7+i*t*1.4));
 x.font='48px '+letra;x.fillText($('de').value?'Con cariño, '+$('de').value:'',540,1220,620);pintarStickers()}
 function animar(){clearTimeout(reloj);dibujar();if(cuadros.length>1)reloj=setTimeout(()=>{actual=(actual+1)%cuadros.length;animar()},cuadros[actual].ms)}
-function colores(){menuStickers();const t=temas[$('tema').value];$('fondo').value=t[1];$('tinta').value=t[2]}
+function colores(){menuStickers();menuFrases();const t=temas[$('tema').value];$('fondo').value=t[1];$('tinta').value=t[2];miniaturas()}
 const lienzo=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 async function leerGif(f){const {parseGIF,decompressFrames}=await import('https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/+esm');
 const g=parseGIF(await f.arrayBuffer()),base=lienzo(g.lsd.width,g.lsd.height),bx=base.getContext('2d');
@@ -142,17 +152,18 @@ if(q.disposalType===2)bx.clearRect(left,top,width,height);if(antes)bx.putImageDa
 $('archivo').onchange=async()=>{const f=$('archivo').files[0];if(!f)return;try{const n=f.type==='image/gif'?await leerGif(f):[{img:await createImageBitmap(f)}];cuadros=n;actual=0;animar()}catch(e){$('aviso').textContent='No se pudo abrir ese archivo. Prueba con JPG, PNG o GIF.'}};
 $('quitar').onclick=()=>{cuadros=[];actual=0;$('archivo').value='';animar()};
 function guardar(b,nombre){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('compartir').onclick=async()=>{if(cuadros.length>1){$('aviso').textContent='Los GIF se comparten así: descárgalo y adjúntalo en tu chat.';return}
+const bin=atob(c.toDataURL('image/png').split(',')[1]),f=new File([Uint8Array.from(bin,ch=>ch.charCodeAt(0))],'tarjeta.png',{type:'image/png'});
+if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else{$('aviso').textContent='Este navegador no permite compartir. Usa Descargar imagen.'}};
+const frases=[['Que tus sueños brillen como esta noche.','Pienso en ti bajo las mismas estrellas.'],['¡Hoy toca celebrar!','Que la fiesta nunca se acabe.'],['Que todo lo bueno florezca para ti.','Gracias por hacer crecer mi vida.'],['¡Feliz cumpleaños! Que se cumplan tus deseos.','Otro año de ti, qué suerte la mía.'],['¡Feliz Navidad! Un abrazo enorme.','Que la paz llene tu hogar.'],['Felicidades por empezar esta vida juntos.','Que el amor los acompañe siempre.'],['¡Lo lograste! Qué orgullo.','Que este sea el inicio de algo grande.'],['Bienvenido al mundo, pequeño tesoro.','Felicidades por la nueva alegría en casa.'],['Gracias por estar en las buenas y en las malas.','Contigo todo es más divertido.'],['Te quiero más de lo que caben las palabras.','Mi lugar favorito es contigo.']];
+function menuFrases(){const l=$('frases');l.length=0;l.add(new Option('Elige una frase…',''));for(const t of frases[+$('tema').value]||frases[9])l.add(new Option(t,t))}
+$('frases').onchange=()=>{if($('frases').value){$('msg').value=$('frases').value;dibujar()}};
+function miniaturas(){$('minis').textContent='';const previo=x,fondo=$('fondo').value;
+for(const o of $('tema').options){const i=+o.value,[n,bg,,ac,ad]=temas[i],b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',o.value===$('tema').value);
+if(misFondos[n]){const im=new Image();im.src=misFondos[n];im.alt='';b.append(im)}else{const m=lienzo(108,135);x=m.getContext('2d');x.scale(.1,.1);x.fillStyle=bg;x.fillRect(0,0,1080,1350);$('fondo').value=bg;decorar(i,ac,ad);b.append(m)}
+b.append(n);b.onclick=()=>{$('tema').value=i;colores();dibujar()};$('minis').append(b)}
+x=previo;$('fondo').value=fondo}
 async function descargar(){if(cuadros.length<2)return c.toBlob(b=>guardar(b,'tarjeta.png'));
 $('aviso').textContent='Creando el GIF…';$('bajar').disabled=true;clearTimeout(reloj);
 try{const {GIFEncoder,quantize,applyPalette}=await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm');const gif=GIFEncoder(),p=lienzo(540,675),px=p.getContext('2d',{willReadFrequently:true});
-for(actual=0;actual<cuadros.length;actual++){dibujar();px.drawImage(c,0,0,540,675);const d=px.getImageData(0,0,540,675).data,pal=quantize(d,256);gif.writeFrame(applyPalette(d,pal),540,675,{palette:pal,delay:cuadros[actual].ms});await new Promise(r=>setTimeout(r))}
-gif.finish();guardar(new Blob([gif.bytes()],{type:'image/gif'}),'tarjeta.gif');$('aviso').textContent='GIF descargado.'}catch(e){$('aviso').textContent='No se pudo crear el GIF. Revisa tu conexión.'}
-$('bajar').disabled=false;actual=0;animar()}
-const codificar=()=>'t-'+[...new TextEncoder().encode(JSON.stringify(campos.map(k=>$(k).value)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-function leer(){const h=location.hash.slice(1);if(!/^t-([0-9a-f]{2})+$/.test(h))return;try{const v=JSON.parse(new TextDecoder().decode(new Uint8Array(h.slice(2).match(/../g).map(n=>parseInt(n,16)))));campos.forEach((k,i)=>{if(i===4)colores();if(v[i]!==undefined)$(k).value=String(v[i])});dibujar()}catch(e){}}
-$('f').addEventListener('input',e=>{if(e.target.id==='archivo')return;if(e.target.id==='tema')colores();dibujar()});$('f').addEventListener('submit',e=>e.preventDefault());
-$('link').onclick=async()=>{location.hash=codificar();try{await navigator.clipboard.writeText(location.href);$('aviso').textContent='Enlace copiado.'}catch(e){$('aviso').textContent='Copia el enlace desde la barra de direcciones.'}};
-addEventListener('hashchange',leer);colores();animar();leer();document.fonts.ready.then(dibujar);
-$('letra').addEventListener('change',()=>document.fonts.load('48px "'+$('letra').value+'"').then(dibujar));
-$('bajar').hidden=false;$('bajar').onclick=descargar;
-</script></body></html>
+for(actual=0;actual<cuadros.length;actual++){dibujar();px.drawImage(c,0,0,540,675);const d=px.getImageData(0,0,540,675).data,pal=quantize(d,256);gif.writeFrame(applyPalette(d,pal),540,675,{palette:pal,delay:cuadros[actual].ms
