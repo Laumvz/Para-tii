@@ -43,6 +43,7 @@ footer{text-align:center;padding:24px;border-top:1px solid var(--line);font-size
 <button type="button" id="quitar">Quitar foto o GIF</button>
 <div><b>Stickers del tema</b><div id="stickers"></div></div>
 <input type="hidden" id="pegados" value="[]">
+<label>Tamaño del sticker<input type="range" id="tam" min="40" max="300" value="100"></label>
 <button type="button" id="deshacer">Quitar último sticker</button>
 <button type="button" id="link">Copiar enlace</button>
 </form>
@@ -93,29 +94,31 @@ function decorar(i,ac,adorno){x.save();if(decoraciones[i])decoraciones[i](ac);el
 // ===== TUS DISEÑOS DE CANVA =====
 // Stickers: PNG con fondo transparente, dentro de la carpeta stickers. Ejemplo: 'Cumpleaños':['stickers/pastel.png']
 const misStickers={
-  'Bebé':['stickers/oso.png'],
-  'Con amor':['stickers/cora.png','stickers/moño.png'],
-  'Rosa fiesta':['stickers/moño.png'],
-  'Amistad':['stickers/arcoiris.png','stickers/color.png'],
-  'Navidad':['stickers/pino.png','stickers/guirnalda.png'],
-  'Cumpleaños':['stickers/globos.png','stickers/regalos.png']
+'Bebé':['stickers/oso.png'],
+'Con amor':['stickers/cora.png','stickers/moño.png'],
+'Rosa fiesta':['stickers/moño.png'],
+'Amistad':['stickers/arcoiris.png','stickers/color.png'],
+'Navidad':['stickers/pino.png','stickers/guirnalda.png'],
+'Cumpleaños':['stickers/globos.png','stickers/regalos.png']
 };
+// Fondos: PNG de 1080x1350, dentro de la carpeta fondos. Ejemplo: 'Boda':'fondos/boda.png'
 const misFondos={};
 const emojis=[['🌙','⭐','✨','🪐'],['🎉','🥳','🍭','🪩'],['🌷','🌻','🦋','🐝'],['🎂','🎈','🎁','🧁'],['🎄','🎅','⛄','🦌'],['💍','💐','🥂','🕊️'],['🎓','📚','🏆','👏'],['👶','🍼','🧸','🐥'],['🤝','🌈','🍕','📸'],['💖','🌹','💌','🐻']];
 const cache={};
 function imagen(src){if(!cache[src]){cache[src]=new Image();cache[src].onload=()=>dibujar();cache[src].src=src}return cache[src]}
 const lista=()=>{try{const v=JSON.parse($('pegados').value);return Array.isArray(v)?v.slice(0,25):[]}catch(e){return []}};
 const poner=v=>{$('pegados').value=JSON.stringify(v);dibujar()};
-function pintarStickers(){for(const [t,px,py] of lista()){if(typeof t!=='string')continue;
-if(t.startsWith('stickers/')){const im=imagen(t);if(im.complete&&im.naturalWidth){const k=200/Math.max(im.width,im.height);x.drawImage(im,px-im.width*k/2,py-im.height*k/2,im.width*k,im.height*k)}}else signo(t.slice(0,4),px,py,130,'#000')}}
+function pintarStickers(){for(const [t,px,py,z=100] of lista()){const f=z/100;if(typeof t!=='string')continue;
+if(t.startsWith('stickers/')){const im=imagen(t);if(im.complete&&im.naturalWidth){const k=200*f/Math.max(im.width,im.height);x.drawImage(im,px-im.width*k/2,py-im.height*k/2,im.width*k,im.height*k)}}else signo(t.slice(0,4),px,py,130*f,'#000')}}
 function menuStickers(){const i=+$('tema').value,nombre=temas[i][0];$('stickers').textContent='';
 for(const t of [...(emojis[i]||['💖','⭐','🎉','🌸']),...(misStickers[nombre]||[])]){const b=document.createElement('button');b.type='button';
 if(t.startsWith('stickers/')){const im=new Image();im.src=t;im.alt='Sticker';b.append(im)}else b.textContent=t;
-b.onclick=()=>{const v=lista();if(v.length<25)poner([...v,[t,220+(v.length%5)*160,420]])};$('stickers').append(b)}}
-let arrastre=null;
+b.onclick=()=>{const v=lista();if(v.length<25){elegido=v.length;$('tam').value=100;poner([...v,[t,220+(v.length%5)*160,420,100]])}};$('stickers').append(b)}}
+let arrastre=null,elegido=null;
+$('tam').oninput=()=>{const v=lista(),i=v[elegido]?elegido:v.length-1;if(v[i]){v[i][3]=+$('tam').value;poner(v)}};
 const punto=e=>{const r=c.getBoundingClientRect();return [Math.round((e.clientX-r.left)*1080/r.width),Math.round((e.clientY-r.top)*1350/r.height)]};
-const tocado=([px,py])=>lista().findLastIndex(s=>Math.abs(s[1]-px)<90&&Math.abs(s[2]-py)<90);
-c.addEventListener('pointerdown',e=>{const i=tocado(punto(e));if(i<0)return;arrastre=i;c.setPointerCapture(e.pointerId)});
+const tocado=([px,py])=>lista().findLastIndex(s=>Math.abs(s[1]-px)<Math.max(50,(s[3]||100)*.9)&&Math.abs(s[2]-py)<Math.max(50,(s[3]||100)*.9));
+c.addEventListener('pointerdown',e=>{const i=tocado(punto(e));if(i<0)return;arrastre=elegido=i;$('tam').value=lista()[i][3]||100;c.setPointerCapture(e.pointerId)});
 c.addEventListener('pointermove',e=>{if(arrastre===null)return;const v=lista();[v[arrastre][1],v[arrastre][2]]=punto(e);poner(v)});
 for(const n of ['pointerup','pointercancel'])c.addEventListener(n,()=>arrastre=null);
 c.addEventListener('touchstart',e=>{if(tocado(punto(e.touches[0]))>=0)e.preventDefault()},{passive:false});
