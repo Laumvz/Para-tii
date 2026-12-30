@@ -166,4 +166,17 @@ x=previo;$('fondo').value=fondo}
 async function descargar(){if(cuadros.length<2)return c.toBlob(b=>guardar(b,'tarjeta.png'));
 $('aviso').textContent='Creando el GIF…';$('bajar').disabled=true;clearTimeout(reloj);
 try{const {GIFEncoder,quantize,applyPalette}=await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm');const gif=GIFEncoder(),p=lienzo(540,675),px=p.getContext('2d',{willReadFrequently:true});
-for(actual=0;actual<cuadros.length;actual++){dibujar();px.drawImage(c,0,0,540,675);const d=px.getImageData(0,0,540,675).data,pal=quantize(d,256);gif.writeFrame(applyPalette(d,pal),540,675,{palette:pal,delay:cuadros[actual].ms
+for(actual=0;actual<cuadros.length;actual++){dibujar();px.drawImage(c,0,0,540,675);const d=px.getImageData(0,0,540,675).data,pal=quantize(d,256);gif.writeFrame(applyPalette(d,pal),540,675,{palette:pal,delay:cuadros[actual].ms});await new Promise(r=>setTimeout(r))}
+gif.finish();guardar(new Blob([gif.bytes()],{type:'image/gif'}),'tarjeta.gif');$('aviso').textContent='GIF descargado.'}catch(e){$('aviso').textContent='No se pudo crear el GIF. Revisa tu conexión.'}
+$('bajar').disabled=false;actual=0;animar()}
+const codificar=()=>'r-'+[...new TextEncoder().encode(JSON.stringify(campos.map(k=>$(k).value)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+function leer(){const h=location.hash.slice(1);if(!/^[tr]-([0-9a-f]{2})+$/.test(h))return;try{const v=JSON.parse(new TextDecoder().decode(new Uint8Array(h.slice(2).match(/../g).map(n=>parseInt(n,16)))));campos.forEach((k,i)=>{if(i===4)colores();if(v[i]!==undefined)$(k).value=String(v[i])});dibujar()}catch(e){}}
+$('f').addEventListener('input',e=>{if(e.target.id==='archivo')return;if(e.target.id==='tema')colores();dibujar()});$('f').addEventListener('submit',e=>e.preventDefault());
+$('link').onclick=async()=>{location.hash=codificar();try{await navigator.clipboard.writeText(location.href);$('aviso').textContent='Enlace copiado.'}catch(e){$('aviso').textContent='Copia el enlace desde la barra de direcciones.'}};
+$('cats').addEventListener('click',miniaturas);
+if(location.hash.startsWith('#r-')){document.body.classList.add('regalo');$('sobre').hidden=false;$('crear').hidden=false}
+$('sobre').onclick=()=>$('sobre').hidden=true;$('crear').onclick=()=>{location.href=location.pathname};
+addEventListener('hashchange',leer);colores();animar();leer();document.fonts.ready.then(dibujar);
+$('letra').addEventListener('change',()=>document.fonts.load('48px "'+$('letra').value+'"').then(dibujar));
+$('bajar').hidden=false;$('bajar').onclick=descargar;
+</script></body></html>
