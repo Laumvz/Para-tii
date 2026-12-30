@@ -92,8 +92,14 @@ ac=>{for(let i=0;i<14;i++){signo('♥',60+i*74,65+(i%2)*25,70,ac,(i%2?.3:-.3));s
 function decorar(i,ac,adorno){x.save();if(decoraciones[i])decoraciones[i](ac);else{marco(50,ac,6);borde(30,(px,py)=>signo(adorno,px,py,48,ac))}x.restore()}
 // ===== TUS DISEÑOS DE CANVA =====
 // Stickers: PNG con fondo transparente, dentro de la carpeta stickers. Ejemplo: 'Cumpleaños':['stickers/pastel.png']
-const misStickers={};
-// Fondos: PNG de 1080x1350, dentro de la carpeta fondos. Ejemplo: 'Boda':'fondos/boda.png'
+const misStickers={
+  'Bebé':['stickers/oso.png'],
+  'Con amor':['stickers/cora.png','stickers/moño.png'],
+  'Rosa fiesta':['stickers/moño.png'],
+  'Amistad':['stickers/arcoiris.png','stickers/color.png'],
+  'Navidad':['stickers/pino.png','stickers/guirnalda.png'],
+  'Cumpleaños':['stickers/globos.png','stickers/regalos.png']
+};
 const misFondos={};
 const emojis=[['🌙','⭐','✨','🪐'],['🎉','🥳','🍭','🪩'],['🌷','🌻','🦋','🐝'],['🎂','🎈','🎁','🧁'],['🎄','🎅','⛄','🦌'],['💍','💐','🥂','🕊️'],['🎓','📚','🏆','👏'],['👶','🍼','🧸','🐥'],['🤝','🌈','🍕','📸'],['💖','🌹','💌','🐻']];
 const cache={};
