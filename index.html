@@ -42,7 +42,7 @@ footer{text-align:center;padding:24px;border-top:1px solid var(--line);font-size
 <label>Frases sugeridas<select id="frases"></select></label>
 <label>Dedicatoria<textarea id="msg" rows="4" maxlength="220">Gracias por estar siempre. Te quiero mucho.</textarea></label>
 <label>De<input id="de" maxlength="30" value="Ana"></label>
-<div><b>Diseño</b><div id="minis"></div></div><select id="tema" hidden></select>
+<div><b>Diseño</b><div id="minis"></div></div><select id="tema" hidden></select><input type="hidden" id="fondoImagen" value="">
 <label>Tipo de letra<select id="letra"><option>Fraunces</option><option>Dancing Script</option><option>Pacifico</option><option>Caveat</option><option>Bebas Neue</option><option>Karla</option></select></label>
 <label>Color de fondo<input type="color" id="fondo"></label>
 <label>Color de letra<input type="color" id="tinta"></label>
@@ -60,7 +60,7 @@ footer{text-align:center;padding:24px;border-top:1px solid var(--line);font-size
 <button type="button" id="compartir">Compartir</button><button type="button" id="crear" hidden>Crear mi tarjeta</button>
 <p id="aviso" role="status">La foto o el GIF no viajan en el enlace: para enviarlos, descarga la tarjeta.</p></div>
 </main><footer>PARA-TI · Crea y comparte momentos especiales ♡</footer></div><script>
-const $=id=>document.getElementById(id),campos=['para','msg','de','tema','letra','fondo','tinta','pegados'];
+const $=id=>document.getElementById(id),campos=['para','msg','de','tema','letra','fondo','tinta','pegados','fondoImagen'];
 // Para agregar un diseño: copia una línea y cambia nombre, fondo, letra, color de adorno, adorno y categoría
 const temas=[
 ['Noche azul','#1e2a5a','#fff6dc','#f2c14e','●','Especiales'],
@@ -110,8 +110,14 @@ const misStickers={
 'Navidad':['stickers/pino.png','stickers/guirnalda.png'],
 'Cumpleaños':['stickers/globos.png','stickers/regalos.png']
 };
-// Fondos: PNG de 1080x1350, dentro de la carpeta fondos. Ejemplo: 'Boda':'fondos/boda.png'
-const misFondos={'Noche azul':'fondos/estrellas.png','Verde jardín':'fondos/flores.png','Cumpleaños':'fondos/purpura.png','Bebé':'fondos/celeste.png','Con amor':'fondos/flores.png','Especiales':'fondos/conejos.png'};
+// Fondos: PNG de 1080x1350. Cada diseño puede tener varios fondos en una lista.
+const misFondos={
+'Noche azul':['fondos/estrellas.png','fondos/conejos.png'],
+'Verde jardín':['fondos/flores.png'],
+'Cumpleaños':['fondos/purpura.png'],
+'Bebé':['fondos/celeste.png'],
+'Con amor':['fondos/flores.png']
+};
 const emojis=[['🌙','⭐','✨','🪐'],['🎉','🥳','🍭','🪩'],['🌷','🌻','🦋','🐝'],['🎂','🎈','🎁','🧁'],['🎄','🎅','⛄','🦌'],['💍','💐','🥂','🕊️'],['🎓','📚','🏆','👏'],['👶','🍼','🧸','🐥'],['🤝','🌈','🍕','📸'],['💖','🌹','💌','🐻']];
 const cache={};
 function imagen(src){if(!cache[src]){cache[src]=new Image();cache[src].onload=()=>dibujar();cache[src].src=src}return cache[src]}
@@ -133,15 +139,19 @@ for(const n of ['pointerup','pointercancel'])c.addEventListener(n,()=>arrastre=n
 c.addEventListener('touchstart',e=>{if(tocado(punto(e.touches[0]))>=0)e.preventDefault()},{passive:false});
 $('giro').oninput=()=>{const v=lista(),i=v[elegido]?elegido:v.length-1;if(v[i]){v[i][4]=+$('giro').value;poner(v)}};
 $('deshacer').onclick=()=>{const v=lista();v.splice(v[elegido]?elegido:v.length-1,1);elegido=null;poner(v)};
+const fondosDe=nombre=>{
+const fondos=misFondos[nombre];
+return Array.isArray(fondos)?fondos:fondos?[fondos]:[];
+};
 function dibujar(){const [,,,ac,adorno]=temas[$('tema').value]||temas[0],fg=$('tinta').value,letra=`"${$('letra').value}",serif`,m=cuadros[actual];
-x.fillStyle=$('fondo').value;x.fillRect(0,0,1080,1350);const propio=misFondos[temas[$('tema').value][0]],im=propio&&imagen(propio);if(im&&im.complete&&im.naturalWidth)x.drawImage(im,0,0,1080,1350);else decorar(+$('tema').value,ac,adorno);x.textAlign='center';
+x.fillStyle=$('fondo').value;x.fillRect(0,0,1080,1350);const nombre=temas[$('tema').value][0],propios=fondosDe(nombre),propio=$('fondoImagen').value||propios[0],im=propio&&imagen(propio);if(im&&im.complete&&im.naturalWidth)x.drawImage(im,0,0,1080,1350);else decorar(+$('tema').value,ac,adorno);x.textAlign='center';
 x.fillStyle=fg;x.font='76px '+letra;x.fillText($('para').value?'Para '+$('para').value:'',540,300,900);
 if(m){const k=Math.min(800/m.img.width,480/m.img.height),w=m.img.width*k,h=m.img.height*k;x.drawImage(m.img,540-w/2,590-h/2,w,h)}
 const alto=m?250:680,centro=m?990:740;let t=62,l;do{x.font=t+'px '+letra;l=lineas($('msg').value,840);t-=2}while(l.length*t*1.4>alto&&t>18);
 l.forEach((r,i)=>x.fillText(r,540,centro-(l.length-1)*t*.7+i*t*1.4));
 x.font='48px '+letra;x.fillText($('de').value?'Con cariño, '+$('de').value:'',540,1220,620);pintarStickers()}
 function animar(){clearTimeout(reloj);dibujar();if(cuadros.length>1)reloj=setTimeout(()=>{actual=(actual+1)%cuadros.length;animar()},cuadros[actual].ms)}
-function colores(){menuStickers();menuFrases();const t=temas[$('tema').value];$('fondo').value=t[1];$('tinta').value=t[2];miniaturas()}
+function colores(){menuStickers();menuFrases();const t=temas[$('tema').value];$('fondo').value=t[1];$('tinta').value=t[2];$('fondoImagen').value=fondosDe(t[0])[0]||'';miniaturas()}
 const lienzo=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 async function leerGif(f){const {parseGIF,decompressFrames}=await import('https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/+esm');
 const g=parseGIF(await f.arrayBuffer()),base=lienzo(g.lsd.width,g.lsd.height),bx=base.getContext('2d');
@@ -160,8 +170,10 @@ function menuFrases(){const l=$('frases');l.length=0;l.add(new Option('Elige una
 $('frases').onchange=()=>{if($('frases').value){$('msg').value=$('frases').value;dibujar()}};
 function miniaturas(){$('minis').textContent='';const previo=x,fondo=$('fondo').value;
 for(const o of $('tema').options){const i=+o.value,[n,bg,,ac,ad]=temas[i],b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',o.value===$('tema').value);
-if(misFondos[n]){const im=new Image();im.src=misFondos[n];im.alt='';b.append(im)}else{const m=lienzo(108,135);x=m.getContext('2d');x.scale(.1,.1);x.fillStyle=bg;x.fillRect(0,0,1080,1350);$('fondo').value=bg;decorar(i,ac,ad);b.append(m)}
+const propios=fondosDe(n);if(propios.length){const im=new Image();im.src=propios[0];im.alt='';b.append(im)}else{const m=lienzo(108,135);x=m.getContext('2d');x.scale(.1,.1);x.fillStyle=bg;x.fillRect(0,0,1080,1350);$('fondo').value=bg;decorar(i,ac,ad);b.append(m)}
 b.append(n);b.onclick=()=>{$('tema').value=i;colores();dibujar()};$('minis').append(b)}
+const nombre=temas[$('tema').value][0],propios=fondosDe(nombre);
+for(const [j,src] of propios.entries()){const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',$('fondoImagen').value===src);const im=new Image();im.src=src;im.alt='';b.append(im);b.append(document.createTextNode(`Fondo ${j+1}`));b.onclick=()=>{$('fondoImagen').value=src;dibujar();miniaturas()};$('minis').append(b)}
 x=previo;$('fondo').value=fondo}
 async function descargar(){if(cuadros.length<2)return c.toBlob(b=>guardar(b,'tarjeta.png'));
 $('aviso').textContent='Creando el GIF…';$('bajar').disabled=true;clearTimeout(reloj);
