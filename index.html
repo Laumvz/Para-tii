@@ -73,7 +73,9 @@ const temas=[
 ['Bebé','#cfe7f7','#1f3d5c','#5b93c4','☁','Familia'],
 ['Amistad','#ff9f7a','#3d1a10','#fff3e6','☀','Amistad'],
 ['Con amor','#fde4e4','#6b1f33','#d0455f','♥','Amor'],
-['Año Nuevo','#14112e','#fff4d6','#f4c95d','✦','Celebraciones']
+['Año Nuevo','#14112e','#fff4d6','#f4c95d','✦','Celebraciones'],
+['Rojo 2027','#8f1d2c','#ffffff','#f4c95d','✦','Celebraciones'],
+['Azul 2027','#14285c','#ffffff','#f4c95d','✦','Celebraciones']
 ];
 temas.forEach((t,i)=>$('tema').add(new Option(t[0],i)));
 ['Todos','Amor','Cumpleaños','Amistad','Familia','Celebraciones','Especiales'].forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-pressed',!i);
@@ -82,6 +84,10 @@ temas.forEach((t,j)=>{if(!i||t[5]===n)$('tema').add(new Option(t[0],j))});if([..
 const c=$('img');let x=c.getContext('2d');
 function lineas(t,max){const out=[];for(const p of t.split('\n')){let l='';for(let w of p.split(' ')){const n=l?l+' '+w:w;if(x.measureText(n).width<=max){l=n;continue}if(l)out.push(l);l='';for(const ch of w){if(x.measureText(l+ch).width>max){out.push(l);l=''}l+=ch}}out.push(l)}return out}
 let cuadros=[],actual=0,reloj;
+const gifs={};
+function fondoGif(){const t=temas[$('tema').value]||temas[0],src=misFondos[t[0]];if(!src||!src.toLowerCase().endsWith('.gif'))return [];
+if(!gifs[src]){gifs[src]=[];fetch(src).then(r=>{if(!r.ok)throw 0;return leerGif(r,540)}).then(f=>{gifs[src]=f;animar()}).catch(()=>{delete gifs[src]})}return gifs[src]}
+const total=()=>Math.max(cuadros.length,fondoGif().length);
 const azar=i=>{const v=Math.sin(i*91.7)*43758.5;return v-Math.floor(v)};
 function signo(t,px,py,t2,col,giro=0){x.save();x.translate(px,py);x.rotate(giro);x.fillStyle=col;x.textAlign='center';x.textBaseline='middle';x.font=t2+'px serif';x.fillText(t,0,0);x.restore()}
 function circulo(px,py,r,col){x.fillStyle=col;x.beginPath();x.arc(px,py,r,0,7);x.fill()}
@@ -119,10 +125,12 @@ const misFondos={
 'Verde jardín':'fondos/flores.png',
 'Amistad':'fondos/celeste.png',
 'Cumpleaños':'fondos/purpura.png',
-'Año Nuevo':'fondos/anonuevo.png'
+'Año Nuevo':'fondos/anonuevo.png',
+'Rojo 2027':'fondos/rojo2027.gif',
+'Azul 2027':'fondos/azul2027.gif'
 };
 // Tarjetas con dibujo grande al centro: el texto va arriba y abajo (la foto no se muestra)
-const conDibujo=['Año Nuevo'];
+const conDibujo=['Año Nuevo','Rojo 2027','Azul 2027'];
 const emojis=[['🌙','⭐','✨','🪐'],['🎉','🥳','🍭','🪩'],['🌷','🌻','🦋','🐝'],['🎂','🎈','🎁','🧁'],['🎄','🎅','⛄','🦌'],['💍','💐','🥂','🕊️'],['🎓','📚','🏆','👏'],['👶','🍼','🧸','🐥'],['🤝','🌈','🍕','📸'],['💖','🌹','💌','🐻'],['🥂','🎆','🕛','🍇']];
 const cache={};
 function imagen(src){if(!cache[src]){cache[src]=new Image();cache[src].onload=()=>dibujar();cache[src].src=src}return cache[src]}
@@ -131,7 +139,7 @@ const poner=v=>{$('pegados').value=JSON.stringify(v);dibujar()};
 function pintarStickers(){for(const [t,sx,sy,z=100,g=0] of lista()){const f=z/100,px=0,py=0;x.save();x.translate(sx,sy);x.rotate(g*Math.PI/180);if(typeof t!=='string')continue;
 if(typeof t==='string'&&t.startsWith('stickers/')){const im=imagen(t);if(im.complete&&im.naturalWidth){const k=200*f/Math.max(im.width,im.height);x.drawImage(im,px-im.width*k/2,py-im.height*k/2,im.width*k,im.height*k)}}else signo(t.slice(0,4),px,py,130*f,'#000');x.restore()}}
 function menuStickers(){const i=+$('tema').value,nombre=temas[i][0];$('stickers').textContent='';
-for(const t of [...(emojis[i]||['💖','⭐','🎉','🌸']),...(misStickers[nombre]||[])]){const b=document.createElement('button');b.type='button';
+for(const t of [...(emojis[Math.min(i,10)]||['💖','⭐','🎉','🌸']),...(misStickers[nombre]||[])]){const b=document.createElement('button');b.type='button';
 if(t.startsWith('stickers/')){const im=new Image();im.src=t;im.alt='Sticker';b.append(im)}else b.textContent=t;
 b.onclick=()=>{const v=lista();if(v.length<25){elegido=v.length;$('tam').value=100;$('giro').value=0;poner([...v,[t,220+(v.length%5)*160,420,100]])}};$('stickers').append(b)}}
 let arrastre=null,elegido=null;
@@ -144,30 +152,50 @@ for(const n of ['pointerup','pointercancel'])c.addEventListener(n,()=>arrastre=n
 c.addEventListener('touchstart',e=>{if(tocado(punto(e.touches[0]))>=0)e.preventDefault()},{passive:false});
 $('giro').oninput=()=>{const v=lista(),i=v[elegido]?elegido:v.length-1;if(v[i]){v[i][4]=+$('giro').value;poner(v)}};
 $('deshacer').onclick=()=>{const v=lista();v.splice(v[elegido]?elegido:v.length-1,1);elegido=null;poner(v)};
-function dibujar(){const lleno=conDibujo.includes((temas[$('tema').value]||temas[0])[0])&&imagen(misFondos[temas[$('tema').value][0]]).naturalWidth>0;const [,,,ac,adorno]=temas[$('tema').value]||temas[0],fg=$('tinta').value,letra=`"${$('letra').value}",serif`,m=cuadros[actual];
-x.fillStyle=$('fondo').value;x.fillRect(0,0,1080,1350);const propio=misFondos[temas[$('tema').value][0]],im=propio&&imagen(propio);if(im&&im.complete&&im.naturalWidth)x.drawImage(im,0,0,1080,1350);else decorar(+$('tema').value,ac,adorno);x.textAlign='center';
+function dibujar(){const lleno=conDibujo.includes((temas[$('tema').value]||temas[0])[0])&&(fondoGif().length>0||imagen(misFondos[temas[$('tema').value][0]]).naturalWidth>0);const [,,,ac,adorno]=temas[$('tema').value]||temas[0],fg=$('tinta').value,letra=`"${$('letra').value}",serif`,m=cuadros[actual%cuadros.length],fg2=fondoGif(),gf=fg2[actual%fg2.length];
+x.fillStyle=$('fondo').value;x.fillRect(0,0,1080,1350);if(gf)x.drawImage(gf.img,0,0,1080,1350);const propio=!gf&&misFondos[temas[$('tema').value][0]],im=propio&&imagen(propio);if(im&&im.complete&&im.naturalWidth)x.drawImage(im,0,0,1080,1350);else if(!gf)decorar(+$('tema').value,ac,adorno);x.textAlign='center';
 x.fillStyle=fg;x.font='76px '+letra;x.fillText($('para').value?'Para '+$('para').value:'',540,lleno?250:300,900);
 if(m&&!lleno){const k=Math.min(800/m.img.width,480/m.img.height),w=m.img.width*k,h=m.img.height*k;x.drawImage(m.img,540-w/2,590-h/2,w,h)}
 const alto=lleno?150:m?250:680,centro=lleno?1115:m?990:740;let t=62,l;do{x.font=t+'px '+letra;l=lineas($('msg').value,840);t-=2}while(l.length*t*1.4>alto&&t>18);
 l.forEach((r,i)=>x.fillText(r,540,centro-(l.length-1)*t*.7+i*t*1.4));
 x.font='48px '+letra;x.fillText($('de').value?'Con cariño, '+$('de').value:'',540,lleno?1250:1220,620);pintarStickers();x.textAlign='center';x.font='700 26px Karla,sans-serif';x.lineWidth=6;x.strokeStyle='rgba(0,0,0,.55)';x.strokeText('Hecha en PARA-TI ♡',540,1325);x.fillStyle='#fff';x.fillText('Hecha en PARA-TI ♡',540,1325)}
-function animar(){clearTimeout(reloj);dibujar();if(cuadros.length>1)reloj=setTimeout(()=>{actual=(actual+1)%cuadros.length;animar()},cuadros[actual].ms)}
+function animar(){clearTimeout(reloj);dibujar();const n=total();if(n>1){const l=fondoGif().length?fondoGif():cuadros;reloj=setTimeout(()=>{actual=(actual+1)%total();animar()},l[actual%l.length].ms)}}
 function colores(){menuStickers();menuFrases();const t=temas[$('tema').value];$('fondo').value=t[1];$('tinta').value=t[2];miniaturas()}
 const lienzo=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
-async function leerGif(f){const {parseGIF,decompressFrames}=await import('https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/+esm');
+async function leerGif(f,ancho){const {parseGIF,decompressFrames}=await import('https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/+esm');
 const g=parseGIF(await f.arrayBuffer()),base=lienzo(g.lsd.width,g.lsd.height),bx=base.getContext('2d');
 return decompressFrames(g,true).slice(0,60).map(q=>{const {left,top,width,height}=q.dims,p=lienzo(width,height);p.getContext('2d').putImageData(new ImageData(q.patch,width,height),0,0);
 const antes=q.disposalType===3?bx.getImageData(0,0,base.width,base.height):null;bx.drawImage(p,left,top);
-const img=lienzo(base.width,base.height);img.getContext('2d').drawImage(base,0,0);
+const k=ancho?Math.min(1,ancho/base.width):1,img=lienzo(base.width*k,base.height*k);img.getContext('2d').drawImage(base,0,0,img.width,img.height);
 if(q.disposalType===2)bx.clearRect(left,top,width,height);if(antes)bx.putImageData(antes,0,0);return {img,ms:q.delay||100}})}
 $('archivo').onchange=async()=>{const f=$('archivo').files[0];if(!f)return;try{const n=f.type==='image/gif'?await leerGif(f):[{img:await createImageBitmap(f)}];cuadros=n;actual=0;animar()}catch(e){$('aviso').textContent='No se pudo abrir ese archivo. Prueba con JPG, PNG o GIF.'}};
 $('quitar').onclick=()=>{cuadros=[];actual=0;$('archivo').value='';animar()};
 function guardar(b,nombre){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-$('compartir').onclick=async()=>{if(cuadros.length>1){$('aviso').textContent='Los GIF se comparten así: descárgalo y adjúntalo en tu chat.';return}
+$('compartir').onclick=async()=>{if(total()>1){$('aviso').textContent='Los GIF se comparten así: descárgalo y adjúntalo en tu chat.';return}
 const bin=atob(c.toDataURL('image/png').split(',')[1]),f=new File([Uint8Array.from(bin,ch=>ch.charCodeAt(0))],'tarjeta.png',{type:'image/png'});
 if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else{$('aviso').textContent='Este navegador no permite compartir. Usa Descargar imagen.'}};
 const frases=[['Que tus sueños brillen como esta noche.','Pienso en ti bajo las mismas estrellas.'],['¡Hoy toca celebrar!','Que la fiesta nunca se acabe.'],['Que todo lo bueno florezca para ti.','Gracias por hacer crecer mi vida.'],['¡Feliz cumpleaños! Que se cumplan tus deseos.','Otro año de ti, qué suerte la mía.'],['¡Feliz Navidad! Un abrazo enorme.','Que la paz llene tu hogar.'],['Felicidades por empezar esta vida juntos.','Que el amor los acompañe siempre.'],['¡Lo lograste! Qué orgullo.','Que este sea el inicio de algo grande.'],['Bienvenido al mundo, pequeño tesoro.','Felicidades por la nueva alegría en casa.'],['Gracias por estar en las buenas y en las malas.','Contigo todo es más divertido.'],['Te quiero más de lo que caben las palabras.','Mi lugar favorito es contigo.'],['¡Feliz Año Nuevo! Que 2027 te llene de alegría.','Gracias por acompañarme este año. ¡Vamos por otro!']];
-function menuFrases(){const l=$('frases');l.length=0;l.add(new Option('Elige una frase…',''));for(const t of frases[+$('tema').value]||frases[9])l.add(new Option(t,t))}
+function menuFrases(){const l=$('frases');l.length=0;l.add(new Option('Elige una frase…',''));for(const t of frases[Math.min(+$('tema').value,10)]||frases[9])l.add(new Option(t,t))}
 $('frases').onchange=()=>{if($('frases').value){$('msg').value=$('frases').value;dibujar()}};
 function miniaturas(){$('minis').textContent='';const previo=x,fondo=$('fondo').value;
-for(const o of $('tema').options){const i=+o.value,[n,bg
+for(const o of $('tema').options){const i=+o.value,[n,bg,,ac,ad]=temas[i],b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',o.value===$('tema').value);
+if(misFondos[n]){const im=new Image();im.src=misFondos[n];im.alt='';b.append(im)}else{const m=lienzo(108,135);x=m.getContext('2d');x.scale(.1,.1);x.fillStyle=bg;x.fillRect(0,0,1080,1350);$('fondo').value=bg;decorar(i,ac,ad);b.append(m)}
+b.append(n);b.onclick=()=>{$('tema').value=i;colores();actual=0;animar()};$('minis').append(b)}
+x=previo;$('fondo').value=fondo}
+async function descargar(){if(total()<2)return c.toBlob(b=>guardar(b,'tarjeta.png'));
+$('aviso').textContent='Creando el GIF…';$('bajar').disabled=true;clearTimeout(reloj);
+try{const {GIFEncoder,quantize,applyPalette}=await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm');const gif=GIFEncoder(),p=lienzo(540,675),px=p.getContext('2d',{willReadFrequently:true});
+const n=total(),l=fondoGif().length?fondoGif():cuadros;for(actual=0;actual<n;actual++){dibujar();px.drawImage(c,0,0,540,675);const d=px.getImageData(0,0,540,675).data,pal=quantize(d,256);gif.writeFrame(applyPalette(d,pal),540,675,{palette:pal,delay:l[actual%l.length].ms});await new Promise(r=>setTimeout(r))}
+gif.finish();guardar(new Blob([gif.bytes()],{type:'image/gif'}),'tarjeta.gif');$('aviso').textContent='GIF descargado.'}catch(e){$('aviso').textContent='No se pudo crear el GIF. Revisa tu conexión.'}
+$('bajar').disabled=false;actual=0;animar()}
+const codificar=()=>'r-'+[...new TextEncoder().encode(JSON.stringify(campos.map(k=>$(k).value)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+function leer(){const h=location.hash.slice(1);if(!/^[tr]-([0-9a-f]{2})+$/.test(h))return;try{const v=JSON.parse(new TextDecoder().decode(new Uint8Array(h.slice(2).match(/../g).map(n=>parseInt(n,16)))));campos.forEach((k,i)=>{if(i===4)colores();if(v[i]!==undefined)$(k).value=String(v[i])});dibujar()}catch(e){}}
+$('f').addEventListener('input',e=>{if(e.target.id==='archivo')return;if(e.target.id==='tema')colores();dibujar()});$('f').addEventListener('submit',e=>e.preventDefault());
+$('link').onclick=async()=>{location.hash=codificar();try{await navigator.clipboard.writeText(location.href);$('aviso').textContent='Enlace copiado.'}catch(e){$('aviso').textContent='Copia el enlace desde la barra de direcciones.'}};
+$('cats').addEventListener('click',miniaturas);
+if(location.hash.startsWith('#r-')){document.body.classList.add('regalo');$('sobre').hidden=false;$('crear').hidden=false}
+$('sobre').onclick=()=>$('sobre').hidden=true;$('crear').onclick=()=>{location.href=location.pathname};
+addEventListener('hashchange',leer);colores();animar();leer();document.fonts.ready.then(dibujar);
+$('letra').addEventListener('change',()=>document.fonts.load('48px "'+$('letra').value+'"').then(dibujar));
+$('bajar').hidden=false;$('bajar').onclick=descargar;
+</script></body></html>
