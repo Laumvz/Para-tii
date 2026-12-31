@@ -111,7 +111,7 @@ const misStickers={
 'Cumpleaños':['stickers/globos.png','stickers/regalos.png']
 };
 // Fondos: PNG de 1080x1350, dentro de la carpeta fondos. Ejemplo: 'Boda':'fondos/boda.png'
-const misFondos={};
+const misFondos={'Especiales':'fondos/purpura.png','Boda':'fondos/conejo.png',};
 const emojis=[['🌙','⭐','✨','🪐'],['🎉','🥳','🍭','🪩'],['🌷','🌻','🦋','🐝'],['🎂','🎈','🎁','🧁'],['🎄','🎅','⛄','🦌'],['💍','💐','🥂','🕊️'],['🎓','📚','🏆','👏'],['👶','🍼','🧸','🐥'],['🤝','🌈','🍕','📸'],['💖','🌹','💌','🐻']];
 const cache={};
 function imagen(src){if(!cache[src]){cache[src]=new Image();cache[src].onload=()=>dibujar();cache[src].src=src}return cache[src]}
